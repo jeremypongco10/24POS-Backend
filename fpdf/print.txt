@@ -1,0 +1,281 @@
+<?php if(!isset($_SESSION)){ session_start(); } ?>
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+<title>Report Preview</title>
+</head>
+
+<body onload="window.print();">
+<form name="reportpreview" action="" method="post">
+<?php
+if(isset($_GET['from']) && isset($_GET['to']) && isset($_GET['type']))
+{
+	$from = $_GET['from'];
+	$from = date('Y-m-d', strtotime($from));
+	$to = $_GET['to'];
+	$to = date('Y-m-d', strtotime($to));
+	$detailed = $_GET['detailed'];
+	$type = $_GET['type'];
+	$date = date('m/d/Y');
+	$time = date('h:i:s', time() + 28800);
+	
+	include('connect-db.php');
+	$title = mysql_fetch_array(mysql_query("SELECT * FROM tblparameters WHERE iOptionNo=1"));
+	
+	if($type=='dr')
+	{
+		$get = mysql_query("SELECT h.GPNumber, h.GPDescription as issuedto, h.GPDate, h.GPStatus, h.GPPrepBy, h.GPAudBy, h.GPAppBy, d.GPRemarks, d.GPUnit, d.GPDescription, d.GPQuantity, u.UserDept
+		FROM tblgatepassheader h, tblgatepassdetail d, tblusers u
+		WHERE h.GPDate
+		BETWEEN '$from'
+		AND '$to'
+		AND h.GPNumber = d.GPNumber
+		AND h.GPPrepBy = u.UserID
+		GROUP BY u.UserDept, h.GPNumber, d.GPDescription
+			") or die(mysql_error());
+		if(mysql_num_rows($get)==0)	
+		{
+			?><script language="javascript"> alert("Warning: No records for the given range.");
+        history.back();</script><?php exit(); 
+		}
+	}
+	elseif($type=='upr')
+	{
+		$get = mysql_query("SELECT h.GPNumber, h.GPDescription as issuedto, h.GPDate, h.GPStatus, h.GPPrepBy, h.GPAudBy, h.GPAppBy, d.GPRemarks, d.GPUnit, d.GPDescription, d.GPQuantity, u.UserDept
+		FROM tblgatepassheader h, tblgatepassdetail d, tblusers u
+		WHERE h.GPDate
+		BETWEEN '$from'
+		AND '$to'
+		AND h.GPNumber = d.GPNumber
+		AND h.GPPrepBy = u.UserID
+		AND h.GPPostTag <> 1
+		GROUP BY u.UserDept, h.GPNumber, d.GPDescription
+			") or die(mysql_error());
+		if(mysql_num_rows($get)==0)	
+		{
+			?><script language="javascript"> alert("Warning: No records for the given range.");
+        history.back();</script><?php exit(); 
+		}
+	}
+	elseif($type=='r')
+	{
+		if($_GET['reason']=='all')
+		{
+			$get = mysql_query("SELECT h.GPNumber, h.GPDescription as issuedto, h.GPDate, h.GPStatus, h.GPPrepBy, h.GPAudBy, h.GPAppBy, d.GPRemarks, d.GPReason, u.UserDept
+			FROM tblgatepassheader h, tblgatepassdetail d, tblusers u 
+			WHERE h.GPDate BETWEEN '$from' AND '$to'
+				AND h.GPNumber = d.GPNumber
+				AND h.GPPrepBy = u.UserID
+				GROUP BY u.UserDept, d.GPReason, h.GPNumber
+			") or die(mysql_error());
+			if(mysql_num_rows($get)==0)	
+			{
+				?><script language="javascript"> alert("Warning: No records for the given range.");
+			history.back();</script><?php exit(); 
+			}
+		}
+		else
+		{
+			$reasonCode = mysql_fetch_array(mysql_query("SELECT * FROM tblpulloutreason WHERE ReasonDesc='$_GET[reason]'"));
+			$get = mysql_query("SELECT h.GPNumber, h.GPDescription as issuedto, h.GPDate, h.GPStatus, h.GPPrepBy, h.GPAudBy, h.GPAppBy, d.GPRemarks, d.GPUnit, d.GPDescription, d.GPQuantity , d.GPReason, u.UserDept
+			FROM tblgatepassheader h, tblgatepassdetail d, tblusers u 
+			WHERE h.GPDate BETWEEN '$from' AND '$to'
+				AND h.GPNumber = d.GPNumber
+				AND h.GPPrepBy = u.UserID
+				AND d.GPReason='$reasonCode[ReasonCode]'
+				GROUP BY u.UserDept, h.GPNumber, d.GPDescription
+			") or die(mysql_error());	
+			if(mysql_num_rows($get)==0)	
+			{
+				?><script language="javascript"> alert("Warning: No records for the given range.");
+			history.back();</script><?php exit(); 
+			}
+		}
+	}
+}
+?>
+<div style="float:left; width:520px"><h3> <?php echo $title['iOptionValue1']; ?> </h3>
+    <p><h4> <?php 
+	$r = $_GET['reason'];
+	switch($detailed)
+	{
+		case 'yes':
+			echo 'Detailed ';
+			break;
+		default:
+			echo '';
+	}
+	
+	switch($r)
+	{
+		case 'all':
+			echo '';
+			break;
+		default:
+			echo 'Detailed ';
+	}
+	
+	switch($type)
+	{
+		case 'dr':
+			echo 'Gatepass Report By Range';
+			break;
+		case 'prs':
+			echo 'Gatepass Report By Series';
+			break;
+		case 'r':
+			echo 'Gatepass Report By Reason';
+			break;
+		case 'upr':
+			echo 'Unposted Gatepass Report By Range';
+			break;
+		case 'u':
+			echo 'Unreturned Gatepass Report By Range';
+			break;
+		case 'prt':
+			echo 'Gatepass Type Report By Range';
+			break;
+	} ?> </h4> </div>
+   
+    
+    <div style="float:right; width:520px; margin-top:25px">Print Date   : <?php echo $date; ?>
+    	<p style="margin-top:-1px">Print Time : <?php echo $time; ?>
+        <p style="margin-top:-15px">Printed By : <?php echo $_SESSION['user']; ?>
+    </div>
+    
+    
+    <div align="center" style="margin-top:10px; float:left">
+   		 <table style="text-align:center; width:1000px" id="gpdetails">
+            <th style="border-top:double; border-bottom:double"> Gatepass Number </th>
+            <th style="border-top:double; border-bottom:double"> Issued To </th>
+            <th style="border-top:double; border-bottom:double"> Gatepass Date </th>
+            <th style="border-top:double; border-bottom:double"> Status </th>
+            <th style="border-top:double; border-bottom:double"> Approved By </th>
+            <th style="border-top:double; border-bottom:double"> Prepared By </th>
+            <th style="border-top:double; border-bottom:double"> Audited By </th>
+            <th style="border-top:double; border-bottom:double"> Remarks </th>
+            <?php
+			if($type=='r')
+			{
+				$prev_userdep = "";
+				$prev_reason = "";
+				$gp ="";
+				while($h = mysql_fetch_array($get))
+				{
+					if($prev_userdep != $h['UserDept'])
+					{
+						echo '<tr>
+							<td> <b>Department : </b></td>
+							<td><u><b>' . $h['UserDept'] . '</b></u></td>
+						</tr>';	
+					}
+					
+					if($_GET['reason']=='all')
+					{
+						$selreason = mysql_fetch_array(mysql_query("SELECT * FROM tblpulloutreason WHERE ReasonCode='$h[GPReason]'"));
+						if($prev_reason != $selreason['ReasonDesc'] )
+						{
+							echo '<tr>
+									<td> <b>Reason for Pull-out : </b></td>
+									<td><u><b>' . $selreason['ReasonDesc'] . '</b></u></td>
+								</tr>';	
+						}
+					}
+					else
+					{
+						if($prev_reason != $r )
+						{
+							echo '<tr>
+									<td> <b>Reason for Pull-out : </b></td>
+									<td><u><b>' . $r . '</b></u></td>
+								</tr>';	
+						}
+					}
+					
+					echo '<tr>
+						<td>' . $h['GPNumber'] . '</td>
+						<td>' . $h['issuedto'] . '</td>
+						<td>' . $h['GPDate'] . '</td>
+						<td>' . $h['GPStatus'] . '</td>
+						<td>' . $h['GPPrepBy'] . '</td>
+						<td>' . $h['GPAudBy'] . '</td>
+						<td>' . $h['GPAppBy'] . '</td>
+						<td>' . $h['GPRemarks'] . '</td>
+					</tr>';
+					if($_GET['reason']!='all')
+					{
+						echo '<tr>';
+						
+						if($gp != $h['GPNumber'])
+						{	
+							echo '<td> <b>Details : </b></td>';
+						}
+						
+						echo '<td>' . $h['GPQuantity'] . '</td>
+							<td>' . $h['GPUnit'] . '</td>
+							<td>' . $h['GPDescription'] . '</td>
+						</tr>';
+					}
+					$prev_userdep = $h['UserDept'];
+					if($_GET['reason']=='all')
+					{
+						$prev_reason = $selreason['ReasonDesc'];
+					}
+					else
+					{
+						$prev_reason = $r;
+					}
+					$gp = $h['GPNumber'].'<br>';
+				}
+			}
+			else
+			{
+				$prev_userdep = "";
+				while($h = mysql_fetch_array($get))
+				{
+					if($prev_userdep != $h['UserDept'])
+					{
+						echo '<tr>
+							<td> <b>Department : </b></td>
+							<td><u><b>' . $h['UserDept'] . '</b></u></td>
+						</tr>';	
+					}
+				
+					echo '<tr>
+						<td>' . $h['GPNumber'] . '</td>
+						<td>' . $h['issuedto'] . '</td>
+						<td>' . $h['GPDate'] . '</td>
+						<td>' . $h['GPStatus'] . '</td>
+						<td>' . $h['GPPrepBy'] . '</td>
+						<td>' . $h['GPAudBy'] . '</td>
+						<td>' . $h['GPAppBy'] . '</td>
+						<td>' . $h['GPRemarks'] . '</td>
+					</tr>';
+					
+					if($detailed=='yes')
+					{
+						echo '<tr>
+						<td> <b>Details : </b></td>
+						<td>' . $h['GPQuantity'] . '</td>
+						<td>' . $h['GPUnit'] . '</td>
+						<td>' . $h['GPDescription'] . '</td>
+					</tr>';
+					}
+					$prev_userdep = $h['UserDept'];
+				}
+			}
+			?>
+         </table>
+    </div>
+    
+    <!--<div align="center" style="margin-top:30px; float:left">
+    	<input type="submit" value="Print" id="printthis" onclick="printpage()" />
+    	<input type="button" value="Close" onClick="window.close()" >
+    </div>-->
+</form>
+
+
+
+</body>
+</html>

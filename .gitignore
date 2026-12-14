@@ -1,0 +1,13 @@
+# Database credentials - never commit. Copy dbconfig/config.example.php to config.php instead.
+dbconfig/config.php
+
+# OS / editor files
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+
+# Logs and temp files
+*.log
+*.tmp
