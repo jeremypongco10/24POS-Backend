@@ -7,6 +7,8 @@
 
 <link href="../media/lumino/css/bootstrap.min.css" rel="stylesheet">
 <link href="../media/lumino/css/styles.css" rel="stylesheet">
+<link href="../media/lumino/css/modern.css" rel="stylesheet">
+<script src="../media/js/compat.js"></script>
 
 <style>
 	.help-wrap { display:flex; align-items:flex-start; gap:20px; }
@@ -14,23 +16,23 @@
 		background:#fff; border:1px solid #e3e3e3; border-radius:4px; padding:12px 14px; font-size:13px; }
 	.help-toc h5 { margin:12px 0 4px; font-weight:bold; text-transform:uppercase; font-size:11px; color:#888; }
 	.help-toc h5:first-child { margin-top:0; }
-	.help-toc a { display:block; padding:2px 0; color:#30a5ff; }
+	.help-toc a { display:block; padding:2px 0; color:#2563eb; }
 	.help-toc a.hidden-topic { display:none; }
 	.help-body { flex:1 1 auto; min-width:0; }
 	.help-search { margin-bottom:16px; }
 	.help-search input { height:40px; font-size:15px; }
-	.help-section > h2 { font-size:22px; margin:26px 0 10px; padding-bottom:6px; border-bottom:2px solid #30a5ff; }
+	.help-section > h2 { font-size:22px; margin:26px 0 10px; padding-bottom:6px; border-bottom:2px solid #2563eb; }
 	.help-topic { background:#fff; border:1px solid #e3e3e3; border-radius:4px; padding:14px 18px; margin-bottom:12px; }
 	.help-topic h3 { font-size:17px; margin:0 0 4px; font-weight:bold; }
 	.help-topic .path { font-size:12px; color:#888; margin-bottom:8px; }
 	.help-topic p, .help-topic li { font-size:14px; line-height:1.55; }
 	.help-topic ol, .help-topic ul { padding-left:20px; margin-bottom:8px; }
 	.help-topic .note { background:#fff8e1; border-left:4px solid #ffb300; padding:8px 12px; margin:8px 0 0; font-size:13px; }
-	.help-topic .tip { background:#e8f5ff; border-left:4px solid #30a5ff; padding:8px 12px; margin:8px 0 0; font-size:13px; }
+	.help-topic .tip { background:#e8f5ff; border-left:4px solid #2563eb; padding:8px 12px; margin:8px 0 0; font-size:13px; }
 	.help-topic table { width:100%; font-size:13px; margin:6px 0; }
 	.help-topic table td, .help-topic table th { border:1px solid #e3e3e3; padding:5px 8px; vertical-align:top; }
 	.help-topic table th { background:#f5f5f5; }
-	.btn-name { background:#30a5ff; color:#fff; padding:1px 6px; border-radius:3px; font-size:12px; white-space:nowrap; }
+	.btn-name { background:#2563eb; color:#fff; padding:1px 6px; border-radius:3px; font-size:12px; white-space:nowrap; }
 	.field { font-weight:bold; }
 	mark { background:#ffeb3b; padding:0; }
 	#noresults { display:none; padding:20px; text-align:center; color:#888; }
@@ -112,7 +114,7 @@
 				<div class="help-topic" id="t-login">
 					<h3>Logging in &amp; out</h3>
 					<ol>
-						<li>Enter your <span class="field">Employee ID</span> and your <span class="field">PIN</span> in the Password box.</li>
+						<li>Enter your <span class="field">Employee ID</span> and your <span class="field">PIN</span>, then press <b>Enter</b> or click <b>Log in</b>.</li>
 						<li>Your name appears at the top right ("Hi <i>name</i>!") once you're in.</li>
 						<li>To log out, click your name at the top right and choose <span class="btn-name">Logout</span>.</li>
 					</ol>
@@ -381,7 +383,7 @@
 						<li><span class="btn-name">Print Report</span> opens a PDF in a new window, ready to print or save.</li>
 						<li><span class="btn-name">Export to excel</span> downloads the table as an Excel file.</li>
 					</ol>
-					<div class="note">If <b>Print Report</b> does nothing, your browser may be blocking pop-ups. Allow pop-ups for this site.<br>
+					<div class="note">If your browser blocks the PDF from opening, a <b>Your report is ready</b> box appears in the bottom-right corner: click <b>Open report</b>. To skip that step, allow pop-ups for this site.<br>
 						When opening an exported file, Excel may warn that the file format and extension don't match. This is expected. Click <b>Yes</b>.</div>
 					<p>"Business date" means the trading day the sale belongs to.</p>
 				</div>
@@ -483,7 +485,7 @@
 						<tr><td>Stock on hand doesn't include today's sales</td><td>Open the <a href="#t-dashboard">Dashboard</a>. It applies recent sales and voids to stock.</td></tr>
 						<tr><td>A promo price is still showing after the promo ended</td><td>Open the Dashboard. Expired promos are ended there. To end one early, use <b>Disable Promo</b>.</td></tr>
 						<tr><td>Stock is wrong after a delivery</td><td>Check the order was received in <b>Receive Order</b>. Fix any difference with <b>Stock Adjustment</b>.</td></tr>
-						<tr><td>Print Report does nothing</td><td>Allow pop-ups for this site in your browser, then try again.</td></tr>
+						<tr><td>Print Report shows "Your report is ready" instead of the PDF</td><td>Your browser blocked the pop-up. Click <b>Open report</b>, or allow pop-ups for this site so PDFs open straight away.</td></tr>
 						<tr><td>Excel warns about the file format</td><td>Expected. Click <b>Yes</b> to open it.</td></tr>
 						<tr><td>An item isn't found by its code</td><td>Codes with fewer than 13 digits are looked up as a <b>SKU</b>; 13 digits are looked up as a <b>barcode</b>. Check you've used the right one, and that the item exists in <b>File Maintenance → Item</b>.</td></tr>
 						<tr><td>Can't log in</td><td>Check the Employee ID and PIN (numbers only). A manager can check or reset them in <b>File Maintenance → Employee</b>.</td></tr>

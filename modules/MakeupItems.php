@@ -295,6 +295,8 @@ if($employeeid==''){
         <link href="../media/lumino/css/datepicker3.css" rel="stylesheet">
         <link href="../media/lumino/css/bootstrap-table.css" rel="stylesheet">
         <link href="../media/lumino/css/styles.css" rel="stylesheet">
+<link href="../media/lumino/css/modern.css" rel="stylesheet">
+<script src="../media/js/compat.js"></script>
 		<script src="../media/lumino/js/lumino.glyphs.js"></script>
 		<script src="../media/lumino/js/jquery-1.11.1.min.js"></script>
         <script src="../media/lumino/js/bootstrap.min.js"></script>

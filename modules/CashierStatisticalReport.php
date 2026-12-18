@@ -12,7 +12,7 @@ if ($q <> ""){
 		$txtcashier = $_GET["txtcashier"];
 		
 		
-		$_SESSION['bdate'] = $uCode;
+		$_SESSION['bdate'] = $bdate;
 		$_SESSION['txtcashier'] = $txtcashier;
 		echo"<script>document.location.href='CashierStatisticalReport2.php'</script>";
 		exit();
@@ -30,6 +30,8 @@ if ($q <> ""){
 <link href="../media/lumino/css/bootstrap.min.css" rel="stylesheet">
 <link href="../media/lumino/css/datepicker3.css" rel="stylesheet">
 <link href="../media/lumino/css/styles.css" rel="stylesheet">
+<link href="../media/lumino/css/modern.css" rel="stylesheet">
+<script src="../media/js/compat.js"></script>
 
 <!--Icons-->
 

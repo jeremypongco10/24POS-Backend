@@ -229,6 +229,75 @@
 	
 ?>
 
+<?php
+	/* ---- Extra figures for the dashboard layout (read-only queries) ---- */
+	if (!function_exists('dash_short')) {
+		function dash_short($n) {
+			$n = (float)$n;
+			if (abs($n) >= 1000000) { return number_format($n / 1000000, 1) . 'M'; }
+			if (abs($n) >= 10000) { return number_format($n / 1000, 1) . 'k'; }
+			return number_format($n, 0);
+		}
+	}
+
+	$dashName = isset($_SESSION['employeename']) ? $_SESSION['employeename'] : '';
+	$dashHour = (int)date('G');
+	if ($dashHour < 12) { $dashGreeting = 'Good morning'; }
+	elseif ($dashHour < 18) { $dashGreeting = 'Good afternoon'; }
+	else { $dashGreeting = 'Good evening'; }
+	$dashToday = date('l, j F Y');
+
+	// Sales for each of the last 7 days (oldest first).
+	$dashDays = array();
+	$dashMax = 0;
+	for ($i = 6; $i >= 0; $i--) {
+		$d = date('Y-m-d', strtotime('-' . $i . ' day'));
+		$v = 0;
+		@$r = mssql_query("SELECT sum(convert(float, uTotalSales)) as uTotalSales FROM tblsales where uDate = '$d'");
+		if ($r && mssql_num_rows($r) > 0) {
+			$rw = mssql_fetch_array($r);
+			if ($rw['uTotalSales'] != '') { $v = (float)$rw['uTotalSales']; }
+		}
+		if ($v > $dashMax) { $dashMax = $v; }
+		$dashDays[] = array('date' => $d, 'label' => date('D', strtotime($d)), 'day' => date('j M', strtotime($d)), 'value' => $v);
+	}
+	$dashWeekTotal = 0;
+	foreach ($dashDays as $dd) { $dashWeekTotal += $dd['value']; }
+	$dashTodayValue = $dashDays[6]['value'];
+	$dashYesterday = $dashDays[5]['value'];
+	if ($dashYesterday > 0) {
+		$dashDelta = ($dashTodayValue - $dashYesterday) / $dashYesterday * 100;
+	} else {
+		$dashDelta = null;
+	}
+
+	// Top 5 items sold today, by quantity.
+	$dashTop = array();
+	$dashTopMax = 0;
+	@$r = mssql_query("SELECT top 5 uSKU, sum(convert(float, uQuantity)) as uQuantity FROM tblItem_Sales where uDate = '$date' group by uSKU order by uQuantity desc");
+	if ($r && mssql_num_rows($r) > 0) {
+		while ($rw = mssql_fetch_array($r)) {
+			$sku = $rw['uSKU'];
+			$desc = $sku;
+			@$r2 = mssql_query("SELECT * FROM tblProduct where uSku = '$sku'");
+			if ($r2 && mssql_num_rows($r2) > 0) {
+				$rw2 = mssql_fetch_array($r2);
+				if ($rw2['uDescription'] != '') { $desc = $rw2['uDescription']; }
+			}
+			$q = (float)$rw['uQuantity'];
+			if ($q > $dashTopMax) { $dashTopMax = $q; }
+			$dashTop[] = array('sku' => $sku, 'desc' => $desc, 'qty' => $q);
+		}
+	}
+
+	// Bar chart geometry (SVG drawn on the server, so nothing to load in the browser).
+	$chartW = 700; $chartH = 260; $chartTop = 28; $chartBottom = 44; $chartLeft = 8;
+	$plotH = $chartH - $chartTop - $chartBottom;
+	$slot = ($chartW - $chartLeft * 2) / 7;
+	$barW = 46;
+	$scaleMax = $dashMax > 0 ? $dashMax * 1.1 : 1;
+?>
+
 <!DOCTYPE html>
 <html>
 <head>
@@ -239,6 +308,8 @@
 <link href="../media/lumino/css/datepicker3.css" rel="stylesheet">
 <link href="../media/lumino/css/bootstrap-table.css" rel="stylesheet">
 <link href="../media/lumino/css/styles.css" rel="stylesheet">
+<link href="../media/lumino/css/modern.css" rel="stylesheet">
+<script src="../media/js/compat.js"></script>
 
 <!--Icons-->
 
@@ -268,138 +339,190 @@
                 <div id="Data" style="width:100%;"></div>
             </form>
     
-    <div class='col-sm-9 col-sm-offset-3 col-lg-10 col-lg-offset-2 main'>			
+    <div class='col-sm-9 col-sm-offset-3 col-lg-10 col-lg-offset-2 main dash'>
 		<div class='row'>
 			<ol class='breadcrumb'>
 				<li><a href='#'><svg class='glyph stroked home'><use xlink:href='#stroked-home'></use></svg></a></li>
-				<li class='active'>Main</li>
+				<li class='active'>Dashboard</li>
 			</ol>
 		</div><!--/.row-->
-		
+
 		<div class='row'>
 			<div class='col-lg-12'>
-				<h1 class='page-header'>Dashboard</h1>
+				<div class='dash-head'>
+					<div>
+						<h1 class='page-header'><?php echo $dashGreeting; ?><?php if ($dashName != '') { echo ', <span>' . htmlspecialchars(ucwords(strtolower($dashName))) . '</span>'; } ?></h1>
+						<div class='dash-sub'>Here is how the store is doing today.</div>
+					</div>
+					<div class='dash-meta'>
+						<span class='live-pill'><i></i>Live</span>
+						<span class='dash-date'><?php echo $dashToday; ?></span>
+					</div>
+				</div>
 			</div>
-		</div><!--/.row-->
-		
+		</div>
+
+		<!-- Today -->
 		<div class="row">
-			<div class="col-xs-12 col-md-6 col-lg-3">
-				<div class="panel panel-blue panel-widget ">
-					<div class="row no-padding">
-						<div class="col-sm-3 col-lg-5 widget-left">
-							<svg class="glyph stroked bag"><use xlink:href="#stroked-bag"></use></svg>
-						</div>
-						<div class="col-sm-9 col-lg-7 widget-right">
-							<div class="large"><?php echo $totalItems; ?></div>
-							<div class="text-muted">Total Items</div>
-						</div>
+			<div class="col-xs-12 col-sm-6 col-lg-3">
+				<div class="panel kpi-hero">
+					<div class="kpi-hero-top">
+						<span>Today's sales</span>
+						<svg class="glyph stroked line-graph"><use xlink:href="#stroked-line-graph"/></svg>
+					</div>
+					<div class="kpi-hero-value"><?php echo $uTotalSales; ?></div>
+					<div class="kpi-hero-foot">
+						<?php if ($dashDelta === null) { ?>
+							<span class="delta delta-flat">No sales yesterday</span>
+						<?php } else { ?>
+							<span class="delta <?php echo $dashDelta >= 0 ? 'delta-up' : 'delta-down'; ?>"><?php echo ($dashDelta >= 0 ? '&#9650; ' : '&#9660; ') . number_format(abs($dashDelta), 1); ?>%</span>
+							<span class="delta-note">vs yesterday</span>
+						<?php } ?>
 					</div>
 				</div>
 			</div>
-			<div class="col-xs-12 col-md-6 col-lg-3">
-				<div class="panel panel-orange panel-widget">
-					<div class="row no-padding">
-						<div class="col-sm-3 col-lg-5 widget-left">
-							<svg class="glyph stroked home"><use xlink:href="#stroked-home"/></svg>
-						</div>
-						<div class="col-sm-9 col-lg-7 widget-right">
-							<div class="large"><?php echo $totalStocksOnHand; ?></div>
-							<div class="text-muted">StocksOnHand</div>
-						</div>
-					</div>
+			<div class="col-xs-12 col-sm-6 col-lg-3">
+				<div class="panel kpi kpi-stat kpi-green">
+					<div class="kpi-head"><div class="kpi-label">Transactions</div><div class="kpi-icon"><svg class="glyph stroked clipboard with paper"><use xlink:href="#stroked-clipboard-with-paper"/></svg></div></div>
+					<div class="kpi-value"><?php echo $totalTrx; ?></div>
+					<div class="kpi-note">Receipts issued today</div>
 				</div>
 			</div>
-			<div class="col-xs-12 col-md-6 col-lg-3">
-				<div class="panel panel-teal panel-widget">
-					<div class="row no-padding">
-						<div class="col-sm-3 col-lg-5 widget-left">
-							<svg class="glyph stroked cancel"><use xlink:href="#stroked-cancel"/></svg>
-						</div>
-						<div class="col-sm-9 col-lg-7 widget-right">
-							<div class="large"><?php echo $totalCriticalStocks; ?></div>
-							<div class="text-muted">Critical Stocks</div>
-						</div>
-					</div>
+			<div class="col-xs-12 col-sm-6 col-lg-3">
+				<div class="panel kpi kpi-stat kpi-violet">
+					<div class="kpi-head"><div class="kpi-label">Average per customer</div><div class="kpi-icon"><svg class="glyph stroked male-user"><use xlink:href="#stroked-male-user"/></svg></div></div>
+					<div class="kpi-value"><?php echo $totalAverageSales; ?></div>
+					<div class="kpi-note">Sales &divide; transactions</div>
 				</div>
 			</div>
-			<div class="col-xs-12 col-md-6 col-lg-3">
-				<div class="panel panel-red panel-widget">
-					<div class="row no-padding">
-						<div class="col-sm-3 col-lg-5 widget-left">
-							<svg class="glyph stroked trash"><use xlink:href="#stroked-trash"/></svg>
-						</div>
-						<div class="col-sm-9 col-lg-7 widget-right">
-							<div class="large"><?php echo $totalUnderStocks; ?></div>
-							<div class="text-muted">Under Stocks</div>
-						</div>
-					</div>
+			<div class="col-xs-12 col-sm-6 col-lg-3">
+				<div class="panel kpi kpi-stat kpi-sky">
+					<div class="kpi-head"><div class="kpi-label">Gross profit</div><div class="kpi-icon"><svg class="glyph stroked bag"><use xlink:href="#stroked-bag"/></svg></div></div>
+					<div class="kpi-value"><?php echo $uTotalGross; ?></div>
+					<div class="kpi-note">From items sold today</div>
 				</div>
 			</div>
 		</div><!--/.row-->
-		
-        	<div class="col-md-4">
-				<div class="panel panel-primary">
-					<div class="panel-heading">
-						Today Sales
+
+		<!-- Chart + top items -->
+		<div class="row">
+			<div class="col-xs-12 col-lg-8">
+				<div class="panel dash-card">
+					<div class="dash-card-head">
+						<div>
+							<div class="dash-card-title">Sales, last 7 days</div>
+							<div class="dash-card-sub">Total <?php echo number_format($dashWeekTotal, 2); ?></div>
+						</div>
+						<span class="dash-legend"><i></i>Today</span>
 					</div>
-					<div class="panel-body">
-						<div class="large" align="center"><?php echo $uTotalSales; ?></div>
-					</div>
-				</div>
-			</div>
-            <div class="col-md-4">
-				<div class="panel panel-success">
-					<div class="panel-heading">
-						Today Transaction Count
-					</div>
-					<div class="panel-body">
-						<div class="large" align="center"><?php echo $totalTrx; ?></div>
-					</div>
-				</div>
-			</div>
-            <div class="col-md-4">
-				<div class="panel panel-default">
-					<div class="panel-heading">
-						Today Avg Customer Purchased
-					</div>
-					<div class="panel-body">
-						<div class="large" align="center"><?php echo $totalAverageSales; ?></div>
-					</div>
-				</div>
-			</div>
-            <div class="col-md-4">
-				<div class="panel panel-info">
-					<div class="panel-heading">
-						Today Gross Profit
-					</div>
-					<div class="panel-body">
-						<div class="large" align="center"><?php echo $uTotalGross; ?></div>
-					</div>
-				</div>
-			</div>
-            
-           <div class="col-md-4">
-				<div class="panel panel-warning">
-					<div class="panel-heading">
-						Today Discount
-					</div>
-					<div class="panel-body">
-						<div class="large" align="center">-<?php echo $uTotalDiscount; ?></div>
+					<div class="dash-chart">
+						<svg viewBox="0 0 <?php echo $chartW; ?> <?php echo $chartH; ?>" role="img" aria-label="Sales for the last 7 days">
+							<defs>
+								<linearGradient id="barToday" x1="0" y1="0" x2="0" y2="1">
+									<stop offset="0" stop-color="#7c3aed"/>
+									<stop offset="1" stop-color="#4f46e5"/>
+								</linearGradient>
+							</defs>
+							<?php for ($g = 0; $g <= 4; $g++) { $gy = $chartTop + $plotH - ($plotH * $g / 4); ?>
+								<line x1="0" x2="<?php echo $chartW; ?>" y1="<?php echo round($gy, 1); ?>" y2="<?php echo round($gy, 1); ?>" class="grid<?php echo $g == 0 ? ' base' : ''; ?>"/>
+							<?php } ?>
+							<?php foreach ($dashDays as $k => $dd) {
+								$h = $dd['value'] > 0 ? max(3, $plotH * $dd['value'] / $scaleMax) : 0;
+								$x = $chartLeft + $slot * $k + ($slot - $barW) / 2;
+								$y = $chartTop + $plotH - $h;
+								$isToday = ($k == 6);
+							?>
+								<g class="bar<?php echo $isToday ? ' today' : ''; ?>">
+									<title><?php echo $dd['day'] . ': ' . number_format($dd['value'], 2); ?></title>
+									<?php if ($h > 0) { ?><rect x="<?php echo round($x, 1); ?>" y="<?php echo round($y, 1); ?>" width="<?php echo $barW; ?>" height="<?php echo round($h, 1); ?>" rx="8" <?php echo $isToday ? 'fill="url(#barToday)"' : ''; ?>/><?php } ?>
+									<text x="<?php echo round($x + $barW / 2, 1); ?>" y="<?php echo round($y - 8, 1); ?>" class="val"><?php echo dash_short($dd['value']); ?></text>
+									<text x="<?php echo round($x + $barW / 2, 1); ?>" y="<?php echo $chartH - 22; ?>" class="lbl"><?php echo $isToday ? 'Today' : $dd['label']; ?></text>
+									<text x="<?php echo round($x + $barW / 2, 1); ?>" y="<?php echo $chartH - 6; ?>" class="lbl2"><?php echo $dd['day']; ?></text>
+								</g>
+							<?php } ?>
+						</svg>
 					</div>
 				</div>
 			</div>
-            
-            <div class="col-md-4">
-				<div class="panel panel-danger">
-					<div class="panel-heading">
-						Today Voided Item (qty@ <?php echo $totalItemVoid; ?>)
+			<div class="col-xs-12 col-lg-4">
+				<div class="panel dash-card">
+					<div class="dash-card-head">
+						<div>
+							<div class="dash-card-title">Top items today</div>
+							<div class="dash-card-sub">By quantity sold</div>
+						</div>
 					</div>
-					<div class="panel-body">
-						<div class="large" align="center"><?php echo $totalItemVoidAmount; ?></div>
-                    </div>
+					<?php if (count($dashTop) == 0) { ?>
+						<div class="dash-empty">No items sold yet today.</div>
+					<?php } else { ?>
+						<ol class="top-list">
+							<?php foreach ($dashTop as $n => $t) { $pct = $dashTopMax > 0 ? round($t['qty'] / $dashTopMax * 100) : 0; ?>
+								<li>
+									<span class="rank"><?php echo $n + 1; ?></span>
+									<div class="top-main">
+										<div class="top-row">
+											<span class="top-name" title="<?php echo htmlspecialchars($t['desc']); ?>"><?php echo htmlspecialchars($t['desc']); ?></span>
+											<span class="top-qty"><?php echo number_format($t['qty']); ?></span>
+										</div>
+										<div class="top-bar"><i style="width:<?php echo $pct; ?>%"></i></div>
+									</div>
+								</li>
+							<?php } ?>
+						</ol>
+					<?php } ?>
 				</div>
 			</div>
-		
+		</div><!--/.row-->
+
+		<!-- Stock and adjustments -->
+		<div class="row">
+			<div class="col-lg-12"><h2 class="section-title">Inventory &amp; adjustments</h2></div>
+		</div>
+		<div class="row">
+			<div class="col-xs-6 col-md-4 col-lg-2">
+				<div class="panel mini kpi-blue">
+					<div class="kpi-icon"><svg class="glyph stroked bag"><use xlink:href="#stroked-bag"></use></svg></div>
+					<div class="mini-value"><?php echo $totalItems; ?></div>
+					<div class="mini-label">Total items</div>
+				</div>
+			</div>
+			<div class="col-xs-6 col-md-4 col-lg-2">
+				<div class="panel mini kpi-teal">
+					<div class="kpi-icon"><svg class="glyph stroked home"><use xlink:href="#stroked-home"/></svg></div>
+					<div class="mini-value"><?php echo $totalStocksOnHand; ?></div>
+					<div class="mini-label">Stocks on hand</div>
+				</div>
+			</div>
+			<div class="col-xs-6 col-md-4 col-lg-2">
+				<div class="panel mini kpi-amber">
+					<div class="kpi-icon"><svg class="glyph stroked cancel"><use xlink:href="#stroked-cancel"/></svg></div>
+					<div class="mini-value"><?php echo $totalCriticalStocks; ?></div>
+					<div class="mini-label">Critical stocks</div>
+				</div>
+			</div>
+			<div class="col-xs-6 col-md-4 col-lg-2">
+				<div class="panel mini kpi-red">
+					<div class="kpi-icon"><svg class="glyph stroked trash"><use xlink:href="#stroked-trash"/></svg></div>
+					<div class="mini-value"><?php echo $totalUnderStocks; ?></div>
+					<div class="mini-label">Under stocks</div>
+				</div>
+			</div>
+			<div class="col-xs-6 col-md-4 col-lg-2">
+				<div class="panel mini kpi-violet">
+					<div class="kpi-icon"><svg class="glyph stroked tag"><use xlink:href="#stroked-tag"/></svg></div>
+					<div class="mini-value">-<?php echo $uTotalDiscount; ?></div>
+					<div class="mini-label">Discount today</div>
+				</div>
+			</div>
+			<div class="col-xs-6 col-md-4 col-lg-2">
+				<div class="panel mini kpi-red">
+					<div class="kpi-icon"><svg class="glyph stroked cancel"><use xlink:href="#stroked-cancel"/></svg></div>
+					<div class="mini-value"><?php echo $totalItemVoidAmount; ?></div>
+					<div class="mini-label">Voided today (qty <?php echo $totalItemVoid; ?>)</div>
+				</div>
+			</div>
+		</div><!--/.row-->
+
 	</div><!--/.main-->
     
 </body>

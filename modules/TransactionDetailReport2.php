@@ -41,11 +41,13 @@
 
 <link href="../media/lumino/css/bootstrap.min.css" rel="stylesheet">
 <link href="../media/lumino/css/styles.css" rel="stylesheet">
+<link href="../media/lumino/css/modern.css" rel="stylesheet">
+<script src="../media/js/compat.js"></script>
 
 <style>
 	#table-detail { width:100%; border-collapse:collapse; font-size:12px; }
 	#table-detail th, #table-detail td { padding:4px 6px; }
-	#table-detail thead th { background:#30a5ff; color:#fff; border:1px solid #2a93e3; }
+	#table-detail thead th { background:#2563eb; color:#fff; border:1px solid #2a93e3; }
 	#table-detail .trx-head td { background:#e9eef3; font-weight:bold; border-top:2px solid #9aa9b8; }
 	#table-detail .item td { border-bottom:1px solid #f0f0f0; }
 	#table-detail .trx-foot td { background:#fafafa; border-bottom:1px solid #ccc; }

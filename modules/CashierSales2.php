@@ -40,6 +40,8 @@ if ($q <> ""){
 <link href="../media/lumino/css/datepicker3.css" rel="stylesheet">
 <link href="../media/lumino/css/bootstrap-table.css" rel="stylesheet">
 <link href="../media/lumino/css/styles.css" rel="stylesheet">
+<link href="../media/lumino/css/modern.css" rel="stylesheet">
+<script src="../media/js/compat.js"></script>
 
 <!--Icons-->
 

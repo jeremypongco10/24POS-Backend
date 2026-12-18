@@ -22,23 +22,8 @@ if($employeeid==''){
 <link href="../media/lumino/css/bootstrap.min.css" rel="stylesheet">
 <link href="../media/lumino/css/datepicker3.css" rel="stylesheet">
 <link href="../media/lumino/css/styles.css" rel="stylesheet">
-<style>
-/* Sub-menu items had a fixed 40px height, so long labels that wrap
-   (e.g. "Product List By Category") spilled over the next item. */
-.sidebar ul.nav ul.children li a,
-.sidebar ul.nav li.parent ul.children li a {
-	height: auto;
-	min-height: 40px;
-	line-height: 20px;
-	white-space: normal;
-	display: flex;
-	align-items: center;
-}
-.sidebar ul.nav li.parent ul.children li a .glyph,
-.sidebar ul.nav ul.children li a .glyph {
-	flex-shrink: 0;
-}
-</style>
+<link href="../media/lumino/css/modern.css" rel="stylesheet">
+<script src="../media/js/compat.js"></script>
 
 <!--Icons-->
 <script src="../media/lumino/js/lumino.glyphs.js"></script>
@@ -60,7 +45,7 @@ if($employeeid==''){
 					<span class="icon-bar"></span>
 					<span class="icon-bar"></span>
 				</button>
-				<a class="navbar-brand" href="#"><span>Execute </span> POS System</a>
+				<a class="navbar-brand" href="#"><b class="brand-mark">E</b><span>Execute</span> POS System</a>
 				<ul class="user-menu">
 					<li class="dropdown pull-right">
 						<a href="#" class="dropdown-toggle" data-toggle="dropdown"><svg class="glyph stroked male-user"><use xlink:href="#stroked-male-user"></use></svg><?php echo "Hi ".$employeename."!"; ?><span class="caret"></span></a>
@@ -69,8 +54,12 @@ if($employeeid==''){
 						</ul>
 					</li>
 				</ul>
+				<button type="button" class="theme-toggle" data-theme-toggle title="Switch to dark mode" aria-label="Switch to dark mode">
+					<svg class="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+					<svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+				</button>
 			</div>
-							
+
 		</div><!-- /.container-fluid -->
 	</nav>
 		
@@ -353,7 +342,18 @@ if($employeeid==''){
 		$(window).on('resize', function () {
 		  if ($(window).width() <= 767) $('#sidebar-collapse').collapse('hide')
 		})
-	</script>	
+
+		// Highlight the page that is open, and turn the section chevrons.
+		$('#sidebar-collapse').on('click', 'a[onclick*="bodyFrame"]', function () {
+			$('#sidebar-collapse li.current').removeClass('current');
+			$(this).closest('li').addClass('current');
+			if ($(window).width() <= 767) $('#sidebar-collapse').collapse('hide');
+		});
+		$('#sidebar-collapse ul.children')
+			.on('show.bs.collapse', function () { $(this).closest('li.parent').addClass('is-open'); })
+			.on('hide.bs.collapse', function () { $(this).closest('li.parent').removeClass('is-open'); });
+		$('#sidebar-collapse > ul.nav > li.active').addClass('current');
+	</script>
 </body>
 
 </html>

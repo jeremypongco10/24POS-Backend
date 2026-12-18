@@ -32,11 +32,13 @@
 
 <link href="../media/lumino/css/bootstrap.min.css" rel="stylesheet">
 <link href="../media/lumino/css/styles.css" rel="stylesheet">
+<link href="../media/lumino/css/modern.css" rel="stylesheet">
+<script src="../media/js/compat.js"></script>
 
 <style>
 	#table-ish { width:100%; border-collapse:collapse; font-size:12px; }
 	#table-ish th, #table-ish td { padding:4px 6px; border-bottom:1px solid #eee; }
-	#table-ish thead th { background:#30a5ff; color:#fff; border:1px solid #2a93e3; white-space:nowrap; }
+	#table-ish thead th { background:#2563eb; color:#fff; border:1px solid #2a93e3; white-space:nowrap; }
 	#table-ish tbody tr:nth-child(even) td { background:#fafafa; }
 	#table-ish .grand td { background:#fff3cd; font-weight:bold; border-top:2px solid #333; }
 	#table-ish .r { text-align:right; }
