@@ -22,6 +22,23 @@ if($employeeid==''){
 <link href="../media/lumino/css/bootstrap.min.css" rel="stylesheet">
 <link href="../media/lumino/css/datepicker3.css" rel="stylesheet">
 <link href="../media/lumino/css/styles.css" rel="stylesheet">
+<style>
+/* Sub-menu items had a fixed 40px height, so long labels that wrap
+   (e.g. "Product List By Category") spilled over the next item. */
+.sidebar ul.nav ul.children li a,
+.sidebar ul.nav li.parent ul.children li a {
+	height: auto;
+	min-height: 40px;
+	line-height: 20px;
+	white-space: normal;
+	display: flex;
+	align-items: center;
+}
+.sidebar ul.nav li.parent ul.children li a .glyph,
+.sidebar ul.nav ul.children li a .glyph {
+	flex-shrink: 0;
+}
+</style>
 
 <!--Icons-->
 <script src="../media/lumino/js/lumino.glyphs.js"></script>
